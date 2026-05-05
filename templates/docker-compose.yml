@@ -1,0 +1,35 @@
+services:
+  db:
+    image: mysql:8.0
+    container_name: ${SITE_ID}-db
+    restart: always
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: local
+      MYSQL_USER: local
+      MYSQL_PASSWORD: local
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h localhost -ulocal -plocal || exit 1"]
+      interval: 10s
+      timeout: 10s
+      retries: 20
+    volumes:
+      - ./db_data:/var/lib/mysql
+
+  wordpress:
+    depends_on:
+      db:
+        condition: service_healthy
+    image: wordpress:php${PHP_VERSION}-apache
+    container_name: ${SITE_ID}-wordpress
+    restart: always
+    ports:
+      - "${PORT}:80"
+    environment:
+      WORDPRESS_DB_HOST: db:3306
+      WORDPRESS_DB_USER: local
+      WORDPRESS_DB_PASSWORD: local
+      WORDPRESS_DB_NAME: local
+    volumes:
+      - ./app_data:/var/www/html
+      - ./php_conf:/usr/local/etc/php/conf.d
